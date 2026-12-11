@@ -34,6 +34,8 @@ import {
   harvestCurve,
   storageStatus,
   planTruckRoutes,
+  circularLoop,
+  LOOP,
   type Scenario,
   type SimSummary,
   type TrainResult,
@@ -423,6 +425,53 @@ export default function Page() {
             </div>
           </Card>
         </div>
+
+        {/* circular loop */}
+        {(() => {
+          const lp = circularLoop(ai);
+          const split = [
+            { name: "Back to farmers (Straw-for-Soil)", value: lp.fomToFarmersT, fill: G.leaf },
+            { name: "Sold with MDA ₹1,500/t", value: lp.fomSoldT, fill: G.straw },
+          ];
+          const tiles: [string, string, string][] = [
+            [`${lp.fomMadeT.toLocaleString("en-IN")} t`, "organic manure (FOM) made / yr", "0.65 t per t straw"],
+            [`${lp.farmerFomPerAcreT} t/acre`, "manure back to each farmer", `≈ ₹${lp.farmerValuePerAcre.toLocaleString("en-IN")}/acre in kind`],
+            [`₹${lp.mdaCr} cr`, "MDA earned on manure sold", "Market Development Assistance"],
+            [`${lp.co2CapturableT.toLocaleString("en-IN")} t`, "biogenic CO₂ capturable / yr", "food-grade CO₂ or carbon credits"],
+            [`${lp.ureaSavedT.toLocaleString("en-IN")} t`, "urea-equivalent N returned", "less chemical fertiliser"],
+          ];
+          return (
+            <Card id="loop" title="Circular loop: Straw-for-Soil" sub={`Every farmer who sells straw gets ${LOOP.fomReturnPerTStraw} t of the plant's fermented organic manure back per tonne. The by-product becomes the incentive to sign up, and the surplus earns Market Development Assistance. CO₂ stripped in upgrading is a second by-product.`}>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
+                <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-5 gap-3">
+                  {tiles.map(([v, l, n]) => (
+                    <div key={l} className="rounded-xl bg-[#f3f7ef] p-3">
+                      <div className="text-lg font-bold text-[#1b4332]">{v}</div>
+                      <div className="text-xs text-[#344e41]">{l}</div>
+                      <div className="text-[10px] text-[#6c757d] mt-1">{n}</div>
+                    </div>
+                  ))}
+                  <div className="col-span-2 md:col-span-5 text-xs text-[#344e41] flex flex-wrap gap-2 items-center">
+                    {["Straw ➜ plant", "CBG ➜ CNG/PNG grid", "FOM ➜ farmers' fields", "Healthier soil ➜ next paddy crop", "More straw sold next season"].map((t, i) => (
+                      <span key={t} className="px-2 py-1 rounded-full bg-[#d8f3dc]">{i + 1}. {t}</span>
+                    ))}
+                  </div>
+                </div>
+                <ResponsiveContainer width="100%" height={190}>
+                  <PieChart>
+                    <Pie data={split} dataKey="value" nameKey="name" innerRadius={45} outerRadius={70} isAnimationActive={false}>
+                      {split.map((d) => (
+                        <Cell key={d.name} fill={d.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v) => `${Number(v).toLocaleString("en-IN")} t`} />
+                    <Legend wrapperStyle={{ fontSize: 10 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+          );
+        })()}
 
         {/* storage + agent */}
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">

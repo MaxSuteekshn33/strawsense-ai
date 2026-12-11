@@ -8,6 +8,8 @@ import {
   optimiseBanks,
   storageStatus,
   planTruckRoutes,
+  circularLoop,
+  LOOP,
   STRAWSENSE,
   BASELINE,
   PLANT,
@@ -102,6 +104,12 @@ export function toolRoutes(day: number, banks = 4) {
   };
 }
 
+export function toolLoop(p: Partial<Scenario> = {}) {
+  const { fc } = getForecast();
+  const s = runMonteCarlo(fc, { ...STRAWSENSE, ...p, name: "Agent scenario" }, 400);
+  return { offer: `Straw-for-Soil: ${LOOP.fomReturnPerTStraw} t FOM back per t straw sold`, ...circularLoop(s) };
+}
+
 /* ---------- rule-based planner (no API key) ---------- */
 export function plannerRun(question: string) {
   const trace: TraceStep[] = [];
@@ -129,6 +137,9 @@ export function plannerRun(question: string) {
   const alerts = stor.filter((s) => s.risk !== "Low");
   trace.push({ tool: "check_bale_yard_sensors", input: { banks: best.scenario.banks }, summary: `${alerts.length} of ${stor.length} stacks need attention` });
 
+  const loop = toolLoop(best.scenario);
+  trace.push({ tool: "plan_manure_loop", input: { banks: best.scenario.banks }, summary: `${loop.fomMadeT.toLocaleString("en-IN")} t FOM/yr: ${loop.fomToFarmersT.toLocaleString("en-IN")} t back to farmers, ${loop.fomSoldT.toLocaleString("en-IN")} t sold (MDA ₹${loop.mdaCr} cr); ${loop.co2CapturableT.toLocaleString("en-IN")} t CO₂ capturable` });
+
   const peak = toolForecast().harvest_window.median + 6;
   const rt = toolRoutes(peak, best.scenario.banks);
   trace.push({ tool: "plan_truck_routes", input: { day: peak, banks: best.scenario.banks }, summary: `Peak day ${rt.date}: ${rt.trucks_needed_12t} trucks, ${rt.total_km_optimised.toLocaleString("en-IN")} km vs ${rt.total_km_direct_to_plant.toLocaleString("en-IN")} km direct (−${rt.km_saving_pct}%)` });
@@ -137,10 +148,10 @@ export function plannerRun(question: string) {
     `**Recommendation for ${PLANT.name}** — ${question || "season plan"}`,
     `1. **Set up ${best.scenario.banks} straw banks** (${best.banks.map((b) => `${b.id}: ${b.km_to_plant} km, ${b.villages} villages`).join("; ")}). This lifts median plant utilisation from **${base.utilisation_pct.p50}%** to **${best.utilisation_pct.p50}%** (P10–P90: ${best.utilisation_pct.p10}–${best.utilisation_pct.p90}%).`,
     `2. **Deploy ${fleet} balers on the AI dispatch plan** (earliest-closing harvest window first). Probability of running above 80% utilisation: **${Math.round(best.prob_utilisation_above_80pct * 100)}%** vs ${Math.round(base.prob_utilisation_above_80pct * 100)}% today.`,
-    `3. **Sign straw contracts before 1 Oct** with ~55% of farmers in a 45 km radius (fast digital payment); target ${best.straw_collected_t_p50.toLocaleString("en-IN")} t collected.`,
+    `3. **Sign Straw-for-Soil contracts before 1 Oct** with ~55% of farmers in a 45 km radius: fast digital payment for straw plus ${LOOP.fomReturnPerTStraw} t of the plant's organic manure (FOM) back per tonne sold (~${loop.farmerFomPerAcreT} t/acre, worth ~₹${loop.farmerValuePerAcre.toLocaleString("en-IN")}/acre). That returns ${loop.fomToFarmersT.toLocaleString("en-IN")} t FOM to fields; the other ${loop.fomSoldT.toLocaleString("en-IN")} t is sold with ₹${loop.mdaCr} cr Market Development Assistance. Target ${best.straw_collected_t_p50.toLocaleString("en-IN")} t straw collected.`,
     `4. **Cover stacks and fit moisture/temperature probes.** Storage loss falls to ~${best.storage_loss_t_p50.toLocaleString("en-IN")} t; fire-event risk ${Math.round(best.fire_event_rate * 100)}% vs ${Math.round(base.fire_event_rate * 100)}%. Act now on: ${alerts.slice(0, 3).map((a) => `${a.stack} (${a.coreTemp}°C, ${a.moisture}% moisture → ${a.action})`).join("; ") || "no stacks"}.`,
     `5. **Run trucks on the optimised routes.** On the peak day (${rt.date}) ${rt.trucks_needed_12t} trucks move ${rt.straw_to_move_t.toLocaleString("en-IN")} t: full loads shuttle to the nearest bank, part-loads are combined into ${rt.multi_stop_routes.length} multi-stop routes, and 25 t trunk trucks carry banked straw to the plant. Distance falls from ${rt.total_km_direct_to_plant.toLocaleString("en-IN")} to ${rt.total_km_optimised.toLocaleString("en-IN")} km (**−${rt.km_saving_pct}%**, ~${rt.diesel_saved_l.toLocaleString("en-IN")} L diesel saved that day).`,
-    `**Impact (P50):** margin after feedstock ₹${best.margin_after_feedstock_cr_p50} cr vs ₹${base.margin_after_feedstock_cr_p50} cr; ~${best.co2_avoided_t_p50.toLocaleString("en-IN")} t CO₂ from burning avoided; stock-out days ${best.stockout_days_p50} vs ${base.stockout_days_p50}.`,
+    `**Impact (P50):** margin after feedstock ₹${best.margin_after_feedstock_cr_p50} cr vs ₹${base.margin_after_feedstock_cr_p50} cr; ~${best.co2_avoided_t_p50.toLocaleString("en-IN")} t CO₂ from burning avoided plus ~${loop.co2CapturableT.toLocaleString("en-IN")} t biogenic CO₂ capturable at the upgrader; stock-out days ${best.stockout_days_p50} vs ${base.stockout_days_p50}.`,
     `_Simulated data calibrated to public figures; validate in a one-season pilot._`,
   ].join("\n\n");
   return { trace, memo };

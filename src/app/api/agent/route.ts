@@ -1,13 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod/v4";
-import { plannerRun, toolForecast, toolSimulate, toolBanks, toolStorage, toolRoutes, type TraceStep } from "@/lib/agent";
+import { plannerRun, toolForecast, toolSimulate, toolBanks, toolStorage, toolRoutes, toolLoop, type TraceStep } from "@/lib/agent";
 
 export const maxDuration = 120;
 
 const SYSTEM = `You are StrawSense, the feedstock-planning agent for HPCL Renewable & Green Energy's compressed-biogas (CBG) plant at Badaun, Uttar Pradesh.
 The plant needs 100 t/day of paddy straw for 350 days (35,000 t/yr) but straw can only be collected in a ~3-week harvest window per village in Oct–Nov.
-Use your tools to forecast supply, compare scenarios with Monte Carlo simulation, place straw banks, plan optimal truck routes for the peak harvest day and check bale-yard sensors before you recommend anything.
+Use your tools to forecast supply, compare scenarios with Monte Carlo simulation, place straw banks, plan optimal truck routes for the peak harvest day, plan the Straw-for-Soil manure loop (manure back to farmers as their incentive) and check bale-yard sensors before you recommend anything.
 Always compare against the baseline scenario (banks=0, radiusKm=25, participation=0.35, covered=false, forecastGuided=false).
 Write a concise plan for the plant manager: 4–5 numbered actions with the numbers that justify each, then one line on impact (utilisation, margin, CO2 avoided) and one line on risks.
 State that the data is simulated and calibrated to public figures. Use ₹ and Indian number formatting.`;
@@ -59,6 +59,12 @@ export async function POST(req: Request) {
       description: "Latest moisture and core-temperature readings for every straw stack, with risk level and suggested action.",
       inputSchema: z.object({ banks: z.number().int().min(1).max(8) }),
       run: async ({ banks }) => log("check_bale_yard_sensors", { banks }, toolStorage(banks)),
+    }),
+    betaZodTool({
+      name: "plan_manure_loop",
+      description: "Straw-for-Soil circular loop for a scenario: fermented organic manure (FOM) made, how much goes back free to farmers who sell straw, how much is sold with Market Development Assistance (₹1,500/t), farmer value per acre, and biogenic CO2 capturable at the upgrader.",
+      inputSchema: z.object({ banks: z.number().int().min(0).max(8).optional(), balers: z.number().int().min(8).max(40).optional() }),
+      run: async (input) => log("plan_manure_loop", input, toolLoop(input)),
     }),
     betaZodTool({
       name: "plan_truck_routes",

@@ -844,3 +844,38 @@ export function planTruckRoutes(fc: VillageForecast[], sc: Scenario, day: number
     tonnes: Math.round(tonnes),
   };
 }
+
+/* ---------- circular loop: what the plant gives back ---------- */
+// Straw-for-Soil: every farmer who sells straw gets fermented organic manure (FOM)
+// back from the plant. The rest of the FOM is sold through fertiliser partners
+// with Market Development Assistance (₹1,500/t). CO2 stripped during upgrading is
+// captured for industrial / food-grade use or carbon credits.
+export const LOOP = {
+  fomReturnPerTStraw: 0.25, // t FOM returned free per t straw sold (≈38% of FOM made)
+  fomRetailValue: 3000, // ₹/t farmer-side value of FOM (assumption: ₹2–5/kg market range)
+  mdaPerT: 1500, // ₹/t Market Development Assistance on FOM sold
+  co2PerTCbg: 2.2, // t biogenic CO2 removed per t CBG (raw biogas ~45% CO2 by volume)
+  strawPerAcre: 2.4, // t paddy straw per acre
+  ureaKgPerTFom: 6, // kg urea-equivalent N per t FOM (~1.2% N, ~50% available)
+};
+
+export function circularLoop(s: SimSummary) {
+  const used = (s.util.p50 / 100) * PLANT.annualNeed;
+  const fom = used * PLANT.fomYield;
+  const toFarmers = Math.min(fom, s.collectedP50 * LOOP.fomReturnPerTStraw);
+  const sold = fom - toFarmers;
+  const cbg = used * PLANT.cbgYield;
+  const fomPerAcre = LOOP.strawPerAcre * LOOP.fomReturnPerTStraw;
+  return {
+    strawUsedT: Math.round(used),
+    fomMadeT: Math.round(fom),
+    fomToFarmersT: Math.round(toFarmers),
+    fomSoldT: Math.round(sold),
+    fomToFarmersValueCr: +((toFarmers * LOOP.fomRetailValue) / 1e7).toFixed(2),
+    mdaCr: +((sold * LOOP.mdaPerT) / 1e7).toFixed(2),
+    co2CapturableT: Math.round(cbg * LOOP.co2PerTCbg),
+    farmerFomPerAcreT: +fomPerAcre.toFixed(2),
+    farmerValuePerAcre: Math.round(fomPerAcre * LOOP.fomRetailValue),
+    ureaSavedT: Math.round((toFarmers * LOOP.ureaKgPerTFom) / 1000),
+  };
+}

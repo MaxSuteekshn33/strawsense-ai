@@ -118,6 +118,11 @@ export default function Page() {
   const curveAi = useMemo(() => (state ? harvestCurve(state.fc, custom) : []), [state, custom]);
   const stacks = useMemo(() => (ai ? storageStatus(ai.banks) : []), [ai]);
 
+  useEffect(() => {
+    if (state && new URLSearchParams(window.location.search).has("autorun")) runAgent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
   async function runAgent() {
     setAgentBusy(true);
     setAgent(null);

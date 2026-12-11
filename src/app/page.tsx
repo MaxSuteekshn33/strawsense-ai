@@ -232,7 +232,7 @@ export default function Page() {
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="km" radius={[0, 6, 6, 0]} label={{ position: "right", fontSize: 11 }}>
+                <Bar isAnimationActive={false} dataKey="km" radius={[0, 6, 6, 0]} label={{ position: "right", fontSize: 11 }}>
                   <Cell fill={G.grey} />
                   <Cell fill={G.mid} />
                 </Bar>
@@ -277,7 +277,7 @@ export default function Page() {
 
         {/* harvest crunch + NN */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card id="crunch" title="The harvest crunch: straw ready per day vs baler capacity" sub="Forecast daily straw availability (t/day) in Oct–Nov. Above the capacity line, straw is left in the field and burned.">
+          <Card id="crunch" title="The harvest crunch: straw ready per day vs baler capacity" sub="Forecast straw ready per day (t/day) in Oct–Nov vs what the baler fleet can lift. The gap is why the agent sequences balers by closing harvest window and signs only the villages it can serve.">
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={curve} margin={{ left: 0, right: 10 }}>
                 <CartesianGrid stroke="#eef2ea" />
@@ -285,10 +285,10 @@ export default function Page() {
                 <YAxis tick={{ fontSize: 10 }} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Area type="monotone" dataKey="Straw ready (StrawSense catchment)" stroke={G.amber} fill={G.straw} fillOpacity={0.6} />
-                <Area type="monotone" dataKey="Straw ready (today)" stroke={G.grey} fill="#dee2e6" fillOpacity={0.6} />
-                <Line type="stepAfter" dataKey="Baler capacity (AI dispatch)" stroke={G.dark} strokeWidth={2.5} dot={false} />
-                <Line type="stepAfter" dataKey="Baler capacity (today)" stroke={G.red} strokeDasharray="5 4" strokeWidth={2} dot={false} />
+                <Area isAnimationActive={false} type="monotone" dataKey="Straw ready (StrawSense catchment)" stroke={G.amber} fill={G.straw} fillOpacity={0.6} />
+                <Area isAnimationActive={false} type="monotone" dataKey="Straw ready (today)" stroke={G.grey} fill="#dee2e6" fillOpacity={0.6} />
+                <Line isAnimationActive={false} type="stepAfter" dataKey="Baler capacity (AI dispatch)" stroke={G.dark} strokeWidth={2.5} dot={false} />
+                <Line isAnimationActive={false} type="stepAfter" dataKey="Baler capacity (today)" stroke={G.red} strokeDasharray="5 4" strokeWidth={2} dot={false} />
               </AreaChart>
             </ResponsiveContainer>
           </Card>
@@ -315,8 +315,8 @@ export default function Page() {
                   <YAxis tick={{ fontSize: 10 }} scale="log" domain={["auto", "auto"]} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line dataKey="train" name="Train loss" stroke={G.mid} dot={false} strokeWidth={2} />
-                  <Line dataKey="val" name="Validation loss" stroke={G.amber} dot={false} strokeWidth={2} />
+                  <Line isAnimationActive={false} dataKey="train" name="Train loss" stroke={G.mid} dot={false} strokeWidth={2} />
+                  <Line isAnimationActive={false} dataKey="val" name="Validation loss" stroke={G.amber} dot={false} strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
               <ResponsiveContainer width="100%" height={200}>
@@ -326,7 +326,7 @@ export default function Page() {
                   <YAxis dataKey="predicted" name="Predicted" type="number" tick={{ fontSize: 10 }} domain={[1.5, 4.5]} tickCount={4} label={{ value: "predicted", angle: -90, position: "insideLeft", fontSize: 10 }} />
                   <Tooltip />
                   <ReferenceLine segment={[{ x: 1.5, y: 1.5 }, { x: 4.5, y: 4.5 }]} stroke={G.grey} strokeDasharray="4 4" />
-                  <Scatter data={state.tr.scatter} fill={G.leaf} />
+                  <Scatter isAnimationActive={false} data={state.tr.scatter} fill={G.leaf} />
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
@@ -345,8 +345,8 @@ export default function Page() {
                   <YAxis tick={{ fontSize: 10 }} label={{ value: "seasons", angle: -90, position: "insideLeft", fontSize: 10 }} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="Today" fill={G.grey} />
-                  <Bar dataKey="StrawSense" fill={G.mid} />
+                  <Bar isAnimationActive={false} dataKey="Today" fill={G.grey} />
+                  <Bar isAnimationActive={false} dataKey="StrawSense" fill={G.mid} />
                 </BarChart>
               </ResponsiveContainer>
               <ResponsiveContainer width="100%" height={250}>
@@ -356,8 +356,8 @@ export default function Page() {
                   <YAxis tick={{ fontSize: 10 }} label={{ value: "straw in stock (t)", angle: -90, position: "insideLeft", fontSize: 10 }} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line dataKey="Today" stroke={G.grey} dot={false} strokeWidth={2} />
-                  <Line dataKey="StrawSense" stroke={G.mid} dot={false} strokeWidth={2.5} />
+                  <Line isAnimationActive={false} dataKey="Today" stroke={G.grey} dot={false} strokeWidth={2} />
+                  <Line isAnimationActive={false} dataKey="StrawSense" stroke={G.mid} dot={false} strokeWidth={2.5} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -411,7 +411,7 @@ export default function Page() {
               <div className="text-xs font-semibold text-[#5f7a55] mb-1">Delivered cost per tonne used (P50 ≈ ₹{Math.round(ai.costP50).toLocaleString("en-IN")})</div>
               <ResponsiveContainer width="100%" height={170}>
                 <PieChart>
-                  <Pie data={costPie} dataKey="value" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={2}>
+                  <Pie isAnimationActive={false} data={costPie} dataKey="value" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={2}>
                     {costPie.map((_, i) => (
                       <Cell key={i} fill={[G.straw, G.mid, G.leaf, G.amber][i]} />
                     ))}
@@ -435,7 +435,7 @@ export default function Page() {
                 <Tooltip />
                 <ReferenceLine y={50} stroke={G.red} strokeDasharray="4 4" label={{ value: "fire risk", fontSize: 10, fill: G.red }} />
                 {stacks.map((s) => (
-                  <Line key={s.stack} data={s.trend} dataKey="temp" name={s.stack} dot={false} stroke={s.risk === "High" ? G.red : s.risk === "Watch" ? G.amber : "#adb5bd"} strokeWidth={s.risk === "Low" ? 1 : 2.2} />
+                  <Line isAnimationActive={false} key={s.stack} data={s.trend} dataKey="temp" name={s.stack} dot={false} stroke={s.risk === "High" ? G.red : s.risk === "Watch" ? G.amber : "#adb5bd"} strokeWidth={s.risk === "Low" ? 1 : 2.2} />
                 ))}
               </LineChart>
             </ResponsiveContainer>
